@@ -375,6 +375,9 @@
                         <div class="qr-time">${formatDate(code.timestamp)}</div>
                     </div>
                     <div class="qr-actions">
+                        <button class="icon-btn btn-primary" onclick="shareCode('${escapeHtml(code.text)}')" title="Share">
+                            📤
+                        </button>
                         <button class="icon-btn btn-secondary" onclick="copyCode('${escapeHtml(code.text)}')" title="Copy">
                             📋
                         </button>
@@ -384,6 +387,30 @@
                     </div>
                 </div>
             `).join('');
+        }
+
+        // Share code using native share menu
+        async function shareCode(text) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'QR Code',
+                        text: text
+                    });
+                } catch (err) {
+                    // User cancelled or error occurred
+                    if (err.name !== 'AbortError') {
+                        console.error('Share failed:', err);
+                        showStatus('Share failed. Copying to clipboard instead.', 'info');
+                        copyCode(text);
+                    }
+                }
+            } else {
+                // Fallback if Web Share API is not supported
+                showStatus('Share not supported. Copying to clipboard instead.', 'info');
+                copyCode(text);
+                setTimeout(hideStatus, 2000);
+            }
         }
 
         // Copy code to clipboard
