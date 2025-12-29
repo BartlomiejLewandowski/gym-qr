@@ -1,1 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Scanner</title>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
 
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .scanner-section {
+            padding: 24px;
+        }
+
+        #reader {
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .scanned-list {
+            padding: 24px;
+            background: #f8fafc;
+        }
+
+        .list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .list-header h2 {
+            font-size: 18px;
+            color: #1e293b;
+        }
+
+        .count-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .qr-item {
+            background: white;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .qr-content {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .qr-text {
+            font-size: 14px;
+            color: #1e293b;
+            word-break: break-all;
+            margin-bottom: 4px;
+        }
+
+        .qr-time {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .qr-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 18px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                border-radius: 0;
+            }
+            
+            body {
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📱 QR Code Scanner</h1>
+            <p>Scan and save QR codes instantly</p>
+        </div>
+
+        <div class="scanner-section">
+            <div id="reader"></div>
+            
+            <div class="controls">
+                <button id="startBtn" class="btn-primary" onclick="startScanner()">Start Scanner</button>
+                <button id="stopBtn" class="btn-secondary" onclick="stopScanner()" disabled>Stop Scanner</button>
+            </div>
+
+            <div id="status" style="display: none;"></div>
+        </div>
+
+        <div class="scanned-list">
+            <div class="list-header">
+                <h2>Scanned Codes</h2>
+                <span class="count-badge" id="countBadge">0</span>
+            </div>
+            
+            <button class="btn-danger" onclick="clearAll()" style="width: 100%; margin-bottom: 16px;">
+                Clear All
+            </button>
+
+            <div id="qrList"></div>
+        </div>
+    </div>
+
+    <script>
+        let html5QrCode = null;
+        let scannedCodes = [];
+
+        // Load saved codes from localStorage
+        function loadCodes() {
+            const saved = localStorage.getItem('scannedQRCodes');
+            if (saved) {
+                scannedCodes = JSON.parse(saved);
+            }
+            updateList();
+        }
+
+        // Save codes to localStorage
+        function saveCodes() {
+            localStorage.setItem('scannedQRCodes', JSON.stringify(scannedCodes));
+        }
+
+        // Start the QR scanner
+        async function startScanner() {
+            try {
+                html5QrCode = new Html5Qrcode("reader");
+                
+                await html5QrCode.start(
+                    { facingMode: "environment" },
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 }
+                    },
+                    onScanSuccess,
+                    onScanError
+                );
+
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                showStatus('Scanner started. Point camera at a QR code.', 'info');
+            } catch (err) {
+                showStatus('Error starting scanner: ' + err, 'error');
+                console.error(err);
+            }
+        }
+
+        // Stop the QR scanner
+        async function stopScanner() {
+            if (html5QrCode) {
+                try {
+                    await html5QrCode.stop();
+                    html5QrCode.clear();
+                    html5QrCode = null;
+                    
+                    document.getElementById('startBtn').disabled = false;
+                    document.getElementById('stopBtn').disabled = true;
+                    hideStatus();
+                } catch (err) {
+                    console.error(err);
+                }
+            }
+        }
+
+        // Handle successful scan
+        function onScanSuccess(decodedText, decodedResult) {
+            // Check if code already exists
+            const exists = scannedCodes.some(code => code.text === decodedText);
+            
+            if (!exists) {
+                const newCode = {
+                    id: Date.now(),
+                    text: decodedText,
+                    timestamp: new Date().toISOString()
+                };
+                
+                scannedCodes.unshift(newCode);
+                saveCodes();
+                updateList();
+                
+                showStatus('✓ New QR code saved!', 'success');
+                
+                // Auto-hide success message
+                setTimeout(hideStatus, 3000);
+            }
+        }
+
+        // Handle scan errors (silent)
+        function onScanError(error) {
+            // Silent - scanning errors are normal when no QR code is in view
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.textContent = message;
+            statusDiv.className = 'status ' + type;
+            statusDiv.style.display = 'block';
+        }
+
+        // Hide status message
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        // Update the list of scanned codes
+        function updateList() {
+            const listDiv = document.getElementById('qrList');
+            const countBadge = document.getElementById('countBadge');
+            
+            countBadge.textContent = scannedCodes.length;
+
+            if (scannedCodes.length === 0) {
+                listDiv.innerHTML = `
+                    <div class="empty-state">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                        </svg>
+                        <p>No QR codes scanned yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listDiv.innerHTML = scannedCodes.map(code => `
+                <div class="qr-item">
+                    <div class="qr-content">
+                        <div class="qr-text">${escapeHtml(code.text)}</div>
+                        <div class="qr-time">${formatDate(code.timestamp)}</div>
+                    </div>
+                    <div class="qr-actions">
+                        <button class="icon-btn btn-secondary" onclick="copyCode('${escapeHtml(code.text)}')" title="Copy">
+                            📋
+                        </button>
+                        <button class="icon-btn btn-danger" onclick="deleteCode(${code.id})" title="Delete">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Copy code to clipboard
+        function copyCode(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                showStatus('✓ Copied to clipboard!', 'success');
+                setTimeout(hideStatus, 2000);
+            });
+        }
+
+        // Delete a single code
+        function deleteCode(id) {
+            scannedCodes = scannedCodes.filter(code => code.id !== id);
+            saveCodes();
+            updateList();
+        }
+
+        // Clear all codes
+        function clearAll() {
+            if (confirm('Are you sure you want to delete all scanned codes?')) {
+                scannedCodes = [];
+                saveCodes();
+                updateList();
+            }
+        }
+
+        // Format date
+        function formatDate(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins} min ago`;
+            if (diffMins < 1440) return `${Math.floor(diffMins / 60)} hours ago`;
+            
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString();
+        }
+
+        // Escape HTML to prevent XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Initialize app
+        loadCodes();
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (html5QrCode) {
+                stopScanner();
+            }
+        });
+    </script>
+</body>
+</html>
